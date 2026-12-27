@@ -111,7 +111,11 @@ export default class NoteList extends Array {
   // TODO: there's no point in having this array hold the generator, this
   // method should just take a generator instance
   pushRandom() {
-    return this.push(this.generator.nextNote());
+    let column = this.generator.nextNote()
+    if (this.generator.spell) {
+      column = this.generator.spell(column)
+    }
+    return this.push(column)
   }
 
   fillBuffer(count) {
@@ -133,9 +137,7 @@ export default class NoteList extends Array {
         return false;
       }
       if (anyOctave) {
-        let noteSet = {}
-        notes.forEach((n) => noteSet[n.replace(/\d+$/, "")] = true)
-        return first.every((n) => noteSet[n.replace(/\d+$/, "")])
+        return first.every((n) => notes.some((t) => notesSame(t, n)))
       } else {
         const pitches = notes.map(parseNote)
         return first.map(parseNote).every((n) => pitches.indexOf(n) >= 0)
@@ -162,11 +164,7 @@ export default class NoteList extends Array {
   // if single note is in head
   inHead(note) {
     let first = this[0];
-    if (Array.isArray(first)) {
-      return first.some((n) => n == note);
-    } else {
-      return note == first
-    }
+    return [].concat(first).some((n) => parseNote(n) == parseNote(note))
   }
 
   toString() {
