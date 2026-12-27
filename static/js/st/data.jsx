@@ -98,7 +98,7 @@ export const GENERATORS = [
         name: "notes",
         type: "range",
         min: 1,
-        max: 5,
+        max: 10,
       },
       {
         name: "hands",
@@ -107,6 +107,16 @@ export const GENERATORS = [
         min: 1,
         max: 2,
       },
+
+      {
+        name: "handSpan",
+        label: "max hand span (semitones)",
+        type: "range",
+        default: 12,
+        min: 7,
+        max: 19,
+      },
+
       smoothInput,
       noteRangeInput,
       {
@@ -373,3 +383,20 @@ export const GENERATORS = [
   }
 
 ]
+
+const jazzInput = {
+  name: "jazz",
+  label: "jazz",
+  type: "range",
+  default: 0,
+  min: 0,
+  max: 3,
+}
+
+GENERATORS.filter(g => g.mode == "notes").forEach(g => {
+  const inputs = [...(g.inputs || [])]
+  const smoothIndex = inputs.indexOf(smoothInput)
+  // right after smoothness, or at the end if a mode doesn't have it
+  inputs.splice(smoothIndex == -1 ? inputs.length : smoothIndex + 1, 0, jazzInput)
+  g.inputs = inputs
+})
