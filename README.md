@@ -1,16 +1,23 @@
-# Sight Reading Trainer
+# SightReading.Booloff
+  A Fork of Leafo's SightReading.Trainer
 
 ## <https://sightreading.training>
 
-![test](https://github.com/leafo/sightreading.training/workflows/test/badge.svg)
+## New features!
 
-[![Twitch Link](http://leafo.net/dump/twitch-banner.svg)](https://www.twitch.tv/moonscript)
+• More notes
 
-A tool for practicing sight reading, learning songs, and training other musical skills in your browser. The successor to <https://github.com/leafo/mursic>.
+• Bigger intervals
 
-Learn more on [the guide](https://sightreading.training/about).
+• Jazz slider that randomly adds accidentals 
 
-![screenshot](http://leafo.net/shotsnb/2016-05-14_16-30-55.png)
+• Support for double sharps and double flats
+
+• Exotic new key signatures like B-double-flat-Major!
+
+• Various bug fixes
+
+![screenshot](https://github.com/booloff/SightReading.Booloff/blob/master/chrome_app/SightReading.Booloff%20screenshot.png)
 
 ## Frontend development
 
