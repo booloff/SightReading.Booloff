@@ -42,6 +42,11 @@ export const NOTE_NAME_OFFSETS = {
   "B": 6,
 }
 
+// label only: internal "C5" is shown as "C4" (scientific pitch notation)
+export function displayNote(name) {
+  return name.replace(/\d+$/, octave => octave - 1)
+}
+
 export function noteName(pitch, sharpen=true) {
   let octave = Math.floor(pitch / OCTAVE_SIZE)
   let offset = pitch - octave * OCTAVE_SIZE
@@ -59,39 +64,29 @@ export function noteName(pitch, sharpen=true) {
 }
 
 
+// halfsteps added by an accidental: "##" is 2, "bb" is -2
+const ACCIDENTAL_VALUES = { "#": 1, "##": 2, "b": -1, "bb": -2 }
+
 function parseNoteAccidentals(note) {
-  let [, letter, accidental] = note.match(/^([A-G])(#|b)?/);
-  let n = 0;
-
-  if (accidental == "#") {
-    n += 1
-  }
-
-  if (accidental == "b") {
-    n -= 1
-  }
-
-  return n;
+  let [, , accidental] = note.match(/^([A-G])(##|#|bb|b)?/);
+  return ACCIDENTAL_VALUES[accidental] || 0
 }
 
 // get the octave independent offset in halfsteps (from C), used for comparison
 function parseNoteOffset(note) {
-  let [, letter, accidental] = note.match(/^([A-G])(#|b)?/);
+  let [, letter] = note.match(/^([A-G])/);
 
   if (OFFSETS[letter] == undefined) {
     throw `invalid note letter: ${letter}`
   }
 
-  let n = OFFSETS[letter];
-  if (accidental == "#") { n += 1 }
-  if (accidental == "b") { n -= 1 }
-
+  let n = OFFSETS[letter] + parseNoteAccidentals(note);
   return (n + 12) % 12; // wrap around for Cb and B#
 }
 
 // converts note name to MIDI pitch integer
 export function parseNote(note) {
-  const parsed = note.match(/^([A-G])(#|b)?(\d+)$/)
+  const parsed = note.match(/^([A-G])(##|#|bb|b)?(\d+)$/)
 
   if (!parsed) {
     throw new Error(`parseNote: invalid note format '${note}'`)
@@ -105,19 +100,13 @@ export function parseNote(note) {
 
   let n = OFFSETS[letter] + parseInt(octave, 10) * OCTAVE_SIZE;
 
-  if (accidental == "#") {
-    n += 1
-  }
-
-  if (accidental == "b") {
-    n -= 1
-  }
+  n += ACCIDENTAL_VALUES[accidental] || 0
 
   return n;
 }
 
 export function noteStaffOffset(note) {
-  let [_, name, octave] = note.match(/(\w)[#b]?(\d+)/)
+  let [_, name, octave] = note.match(/([A-G])[#b]*(\d+)/)
   if (!name) { throw "Invalid note" }
   return +octave * 7 + NOTE_NAME_OFFSETS[name]
 }
@@ -151,7 +140,7 @@ export function notesGreaterThan(a, b) {
 
 export class KeySignature {
   static FIFTHS = [
-    "F", "C", "G", "D", "A", "E", "B", "Gb", "Db", "Ab", "Eb", "Bb"
+    "C", "G", "D", "A", "E", "B", "F#", "C#", "G#", "D#", "A#", "E#", "B#", "Abb", "Ebb", "Bbb", "Fb", "Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F"
   ]
 
   static FIFTHS_TRUNCATED = [
@@ -161,7 +150,8 @@ export class KeySignature {
   // excludes the chromatic option
   static allKeySignatures() {
     return [
-      0, 1, 2, 3, 4, 5, -1, -2, -3, -4, -5, -6
+      // keys beyond 7 need double sharp/flat support before they can be added
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, -1, -2, -3, -4, -5, -6, -7, -8, -9, -10, -11
     ].map(key => new KeySignature(key))
   }
 
@@ -199,12 +189,8 @@ export class KeySignature {
   }
 
   name() {
-    let offset = this.count + 1
-    if (offset < 0) {
-      offset += KeySignature.FIFTHS.length
-    }
-
-    return KeySignature.FIFTHS[offset]
+    // .at() counts from the end for negative (flat) counts
+    return KeySignature.FIFTHS.at(this.count)
   }
 
   toString() {
@@ -213,6 +199,8 @@ export class KeySignature {
 
   // the default scale root for building scales from key signature
   scaleRoot() {
+    // Cb major uses the same piano keys as B; enharmonic() writes the flats
+    if (this.count == -7) return "B"
     return this.name()
   }
 
@@ -224,6 +212,18 @@ export class KeySignature {
   // convert note to enharmonic equivalent that fits into this key signature
   // TODO: this might have to be done at the scale level
   enharmonic(note) {
+    // respell naturals the key writes differently: Cb, Fb, E#, B#
+    if (this.count != 0 && /^[A-G]\d+$/.test(note)) {
+      const pitch = parseNote(note)
+      const octave = parseInt(note.slice(1), 10)
+      const sign = this.isSharp() ? "#" : "b"
+      for (const modified of this.accidentalNotes()) {
+        for (const o of [octave - 1, octave, octave + 1]) {
+          const spelled = `${modified[0]}${sign.repeat(modified.length)}${o}`
+          if (parseNote(spelled) == pitch) return spelled
+        }
+      }
+    }
     if (this.isFlat()) {
       if (note.indexOf("#") != -1) {
         return noteName(parseNote(note), false)
@@ -239,15 +239,30 @@ export class KeySignature {
     return note
   }
 
-  // which notes have accidentals in this key
+  // which notes have accidentals in this key, doubled letters ("FF", "BB")
+  // mean a double sharp or double flat
   accidentalNotes() {
-    let fifths = KeySignature.FIFTHS_TRUNCATED
-
-    if (this.count > 0) {
-      return fifths.slice(0, this.count)
-    } else {
-      return fifths.slice(fifths.length + this.count).reverse()
+    let order = [...KeySignature.FIFTHS_TRUNCATED]
+    if (this.count < 0) {
+      order.reverse()
     }
+
+    let notes = []
+
+    for (let i = 0; i < Math.abs(this.count); i++) {
+      let letter = order[i % order.length]
+      let found = notes.findIndex(n => n[0] == letter)
+
+      if (found == -1) {
+        notes.push(letter)
+      } else {
+        // move it to the end, doubled
+        let [existing] = notes.splice(found, 1)
+        notes.push(existing + letter)
+      }
+    }
+
+    return notes
   }
 
   // key note -> raw note
@@ -269,8 +284,9 @@ export class KeySignature {
     }
 
     for (let modifiedNote of this.accidentalNotes()) {
-      if (modifiedNote == name) {
-        return `${name}${this.isSharp() ? "#" : "b"}${octave}`
+      if (modifiedNote[0] == name) {
+        let sign = this.isSharp() ? "#" : "b"
+        return `${name}${sign.repeat(modifiedNote.length)}${octave}`
       }
     }
 
@@ -288,30 +304,21 @@ export class KeySignature {
       note = noteName(note)
     }
 
-    let [_, name, a] = note.match(/^([A-G])(#|b)?/)
-    let n = 0
+    let [_, name, accidental] = note.match(/^([A-G])(##|#|bb|b)?/)
+    let noteValue = ACCIDENTAL_VALUES[accidental] || 0
 
-    if (a == "#") { n += 1 }
-    if (a == "b") { n -= 1 }
-
-    for (let modifiedNote of this.accidentalNotes()) {
-      if (modifiedNote == name) {
-        if (this.isSharp()) {
-          if (a == "#") { return null }
-          if (a == "b") { return -1 }
-        } else if (this.isFlat()) {
-          if (a == "#") { return 1 }
-          if (a == "b") { return null }
-        }
-
-        return 0
-      }
+    // what the key signature already applies to this letter
+    let keyValue = 0
+    let modified = this.accidentalNotes().find(n => n[0] == name)
+    if (modified) {
+      keyValue = this.isSharp() ? modified.length : -modified.length
     }
 
-    // not modified by the key
-    if (a == "#") { return 1 }
-    if (a == "b") { return -1 }
-    return null
+    if (noteValue == keyValue) {
+      return null
+    }
+
+    return noteValue
   }
 
   // the notes to give accidentals to within the range [min, max], the returned
@@ -350,7 +357,7 @@ export class KeySignature {
       }
     }
 
-    return notes.map(function(n) {
+    let placed = notes.map(function(n) {
       while (n <= min) {
         n += 12;
       }
@@ -361,7 +368,16 @@ export class KeySignature {
 
       return noteName(n);
     });
+
+    // draw each letter once, in the same order as accidentalNotes()
+    let sign = this.isSharp() ? "##" : "bb"
+    return this.accidentalNotes().map(entry => {
+      let note = placed.find(n => n[0] == entry[0])
+      return entry.length == 2 ? note.replace(entry[0], entry[0] + sign) : note
+    })
+
   }
+
 }
 
 export class ChromaticKeySignature extends KeySignature {
@@ -392,7 +408,7 @@ export class Scale {
       root = root.scaleRoot()
     }
 
-    if (!root.match(/^[A-G][b#]?$/)) {
+    if (!root.match(/^[A-G](##|#|bb|b)?$/)) {
       throw "scale root not properly formed: " + root
     }
 
@@ -457,7 +473,8 @@ export class Scale {
       }
     }
 
-    return idx < 1 || idx > 6
+    // 0-12 are sharp keys (C through B#), 13 onward are flat keys
+    return idx < 0 || idx > 12
   }
 
   containsNote(note) {
@@ -848,5 +865,33 @@ export class Staff {
   }
 }
 
+// chance per note for each slider position
+const JAZZ_CHANCE = [0, 0.05, 0.1, 0.2]
+const JAZZ_ACCIDENTALS = { [-2]: "bb", [-1]: "b", [0]: "", [1]: "#", [2]: "##" }
 
+// randomly raise or lower notes a halfstep, keeping the letter name
+export function jazzNotes(notes, level=0) {
+  let out = [...notes]
+
+  out.forEach((note, i) => {
+    if (Math.random() >= (JAZZ_CHANCE[level] || 0)) return
+
+    let [, letter, , octave] = note.match(/^([A-G])(##|#|bb|b)?(\d+)$/)
+    let value = parseNoteAccidentals(note)
+    let steps = Math.random() < 0.5 ? [1, -1] : [-1, 1]
+
+    for (let step of steps) {
+      if (Math.abs(value + step) > 2) continue // no triple sharps or flats
+
+      let shifted = `${letter}${JAZZ_ACCIDENTALS[value + step]}${octave}`
+      // two notes on one piano key could never be matched
+      if (out.some((other, k) => k != i && parseNote(other) == parseNote(shifted))) continue
+
+      out[i] = shifted
+      break
+    }
+  })
+
+  return out
+}
 
