@@ -1,5 +1,5 @@
 # SightReading.Booloff
-  A Fork of Leafo's SightReading.Trainer
+  A Fork of Leafo's SightReading.Training
 
 ## <https://sightreading.training>
 
