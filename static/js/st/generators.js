@@ -239,7 +239,7 @@ export class Generator {
 }
 
 export class RandomNotes extends Generator {
-  handSize = 11
+  //handSize = 12 // 12 is better
 
   constructor(notes, opts={}) {
     super(opts)
@@ -248,6 +248,9 @@ export class RandomNotes extends Generator {
     this.notesPerColumn = opts.notes || 1
     this.scale = opts.scale
     this.hands = opts.hands || 2
+    this.handSize = (opts.handSpan || 12) + 1
+    // five fingers per hand
+    this.notesPerColumn = Math.min(this.notesPerColumn, this.hands * 5)
   }
 
   // divide up items into n groups, pick a item from each group
@@ -260,6 +263,10 @@ export class RandomNotes extends Generator {
 
     if (n == 0) {
       return []
+    }
+
+    if (n >= items.length) {
+      return [...items]
     }
 
     if (n == 1) {
@@ -310,7 +317,7 @@ export class RandomNotes extends Generator {
 
     // rake a random hand if we only need one
     if (this.hands == 1) {
-      let rootRange = range - this.handSize
+      let rootRange = Math.max(1, range - this.handSize + 2)
       return [
         this.getNotesForHand(pitches, this.generator.int() % rootRange).map(noteName)
       ]
@@ -385,8 +392,9 @@ export class RandomNotes extends Generator {
       }
     }
 
-    return this.pickNDist(hands[0], notesForLeft)
-      .concat(this.pickNDist(hands[1], notesForRight))
+    let left = this.pickNDist(hands[0], notesForLeft)
+    let rightChoices = hands[1].filter(n => !left.includes(n))
+    return left.concat(this.pickNDist(rightChoices, notesForRight))
   }
 
   _nextNote() {
