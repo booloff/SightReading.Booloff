@@ -6,7 +6,7 @@ import {trigger} from "st/events"
 import {generatorDefaultSettings, fixGeneratorSettings} from "st/generators"
 import styles from "st/components/settings_panel.module.css"
 
-import {KeySignature, ChromaticKeySignature, noteName, parseNote} from "st/music"
+import {KeySignature, ChromaticKeySignature, noteName, parseNote, displayNote} from "st/music"
 import * as types from "prop-types"
 
 import {ENABLE_PRESETS} from "st/globals"
@@ -318,7 +318,7 @@ export class GeneratorSettings extends React.PureComponent {
             this.updateInputValue(input, parseNote(value))
           }}
           value={noteName(currentValue)}
-          options={options.map(name => ({ value: name, name }))}
+          options={options.map(name => ({ value: name, name: displayNote(name) }))}
         />
       </label>
     </div>
@@ -367,7 +367,7 @@ export class GeneratorSettings extends React.PureComponent {
             ])
           }}
           value={noteName(currentValue[0])}
-          options={possibleMin.map(name => ({ value: name, name }))}
+          options={possibleMin.map(name => ({ value: name, name: displayNote(name) }))}
         />
       </label>
 
@@ -382,7 +382,7 @@ export class GeneratorSettings extends React.PureComponent {
             ])
           }}
           value={noteName(currentValue[1])}
-          options={possibleMax.map(name => ({ value: name, name }))}
+          options={possibleMax.map(name => ({ value: name, name: displayNote(name) }))}
         />
       </label>
     </div>
