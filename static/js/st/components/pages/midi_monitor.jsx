@@ -4,6 +4,7 @@ import * as types from "prop-types"
 
 import {setTitle} from "st/globals"
 import {parseMidiMessage} from "st/midi"
+import {displayNote} from "st/music"
 
 import pageContainerStyles from "../page_container.module.css"
 import styles from "./midi_monitor.module.css"
@@ -269,7 +270,7 @@ export default class MidiMonitorPage extends React.Component {
                 <td className={styles.data_dec}>{this.formatDecimal(event.raw)}</td>
                 <td className={styles.channel}>{event.channel !== undefined ? event.channel + 1 : "-"}</td>
                 <td className={styles.message_type}>{this.getMidiMessageType(event.eventType, event.pitch)}</td>
-                <td className={styles.note}>{event.note || event.pitch || "-"}</td>
+                <td className={styles.note}>{event.note ? displayNote(event.note) : event.pitch || "-"}</td>
                 <td className={styles.velocity}>{event.velocity || "-"}</td>
               </tr>
             ))}
