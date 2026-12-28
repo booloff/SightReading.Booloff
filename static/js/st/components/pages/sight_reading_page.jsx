@@ -12,7 +12,7 @@ import styles from "./sight_reading_page.module.css"
 import staffStyles from "st/components/staff.module.css"
 import sharedStyles from "st/components/shared.module.css"
 
-import {KeySignature, noteName, parseNote} from "st/music"
+import {KeySignature, noteName, parseNote, jazzNotes} from "st/music"
 import {STAVES, GENERATORS} from "st/data"
 import {GeneratorSettings, SettingsPanel} from "st/components/sight_reading/settings_panel"
 import {setTitle, gaEvent, csrfToken} from "st/globals"
@@ -34,7 +34,7 @@ import {getSession} from "st/app"
 
 import {StaffTwo} from "st/components/staff_two"
 
-const DEFAULT_NOTE_WIDTH = 100
+const DEFAULT_NOTE_WIDTH = 140
 const DEFAULT_SPEED = 4
 
 export default class SightReadingPage extends React.Component {
@@ -171,6 +171,25 @@ export default class SightReadingPage extends React.Component {
       this.state.keySignature,
       generatorSettings
     )
+
+    if (generator.mode == "notes") {
+      const key = this.state.keySignature
+      const altered = new Set() // staff positions still carrying a Jazz accidental
+      generatorInstance.spell = column => {
+        let spelled = [].concat(column).map(n => key.enharmonic(n))
+        spelled = jazzNotes(spelled, generatorSettings.jazz)
+        spelled.restore = spelled.filter(n => {
+          const position = n.replace(/[#b]/g, "") // "A##4" -> "A4"
+          if (key.accidentalsForNote(n) !== null) {
+            altered.add(position)
+            return false
+          }
+          return altered.delete(position) // true if it needs restoring
+        })
+        spelled.annotation = column.annotation // keeps chord labels
+        return spelled
+      }
+    }
 
     var notes
 
