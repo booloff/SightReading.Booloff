@@ -25,7 +25,7 @@ export default class StaffNotes extends React.Component {
     let heldSongNotes = this.convertHeldToSongNotes()
 
     let count = Math.abs(this.props.keySignature.count)
-    let keySignatureWidth = count > 0 ? count * 20 + 20 : 0;
+    let keySignatureWidth = count > 0 ? Math.min(count * 20 + 30, 170) : 30;
 
     return <div ref="notes" className={this.classNames()}>
       <LedgerLines key="ledger_lines"
@@ -37,6 +37,7 @@ export default class StaffNotes extends React.Component {
       />
 
       <WholeNotes key="notes"
+        spelled={!!this.props.notes.generator?.spell}
         offsetLeft={keySignatureWidth}
         keySignature={this.props.keySignature}
         upperRow={this.props.upperRow}
@@ -106,8 +107,8 @@ export default class StaffNotes extends React.Component {
 
     let noteClasses = {}
 
-    let toRow = n =>
-      noteStaffOffset(this.props.keySignature.enharmonic(n))
+    let toRow = n => noteStaffOffset(
+      this.props.notes.generator?.spell ? n : this.props.keySignature.enharmonic(n))
 
     let appendClass = (note, cls) => {
       let mappedClass = styles[cls] || cls
@@ -125,7 +126,7 @@ export default class StaffNotes extends React.Component {
             appendClass(note, "noteshake")
           }
 
-          if (this.props.heldNotes[note.note]) {
+          if (Object.keys(this.props.heldNotes).some(h => parseNote(h) == parseNote(note.note))) {
             appendClass(note, "held")
           }
         }
@@ -152,6 +153,7 @@ export default class StaffNotes extends React.Component {
           }
 
           let sNote = new SongNote(n, beat, dur)
+          sNote.restore = column.restore?.includes(n)
 
           if (offset == 1) {
             appendClass(sNote, "group_offset")
