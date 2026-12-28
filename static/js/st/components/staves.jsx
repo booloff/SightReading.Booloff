@@ -161,12 +161,20 @@ export class Staff extends React.PureComponent {
           left: `${i * 20}px`
         }
 
+        let image = src, symbolClass = sigClass
+        if (n.includes("##")) {
+          image = "/static/svg/doublesharp.svg"
+          symbolClass = styles.double_sharp
+        } else if (n.includes("bb")) {
+          image = "/static/svg/doubleflat.svg"
+        }
+
         return <img
           key={`sig-${n}`}
           data-note={n}
           style={style}
-          className={classNames(styles.accidental, sigClass)}
-          src={src} />;
+          className={classNames(styles.accidental, symbolClass)}
+          src={image} />;
       })}
     </div>;
   }
