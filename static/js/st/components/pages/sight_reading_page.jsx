@@ -34,7 +34,7 @@ import {getSession} from "st/app"
 
 import {StaffTwo} from "st/components/staff_two"
 
-const DEFAULT_NOTE_WIDTH = 140
+const DEFAULT_NOTE_WIDTH = 160
 const DEFAULT_SPEED = 4
 
 export default class SightReadingPage extends React.Component {
