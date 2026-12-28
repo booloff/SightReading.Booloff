@@ -1,7 +1,7 @@
 .staff_wrapper {
     background: white;
     margin: 0 0 20px 0;
-    padding: 15px 0 10px 40px;
+    padding: 50px 0 50px 40px;
     overflow: hidden;
     position: relative;
 
@@ -112,6 +112,13 @@
                 height: 50%;
                 transform: translate(-44%, -71%);
             }
+
+            &.double_sharp {
+                height: 25%;
+                transform: translate(0, -50%);
+            }
+
+
         }
     }
 
@@ -233,6 +240,16 @@
                 height: 300%;
                 top: -100%;
                 right: 115%;
+            }
+
+            &.double_sharp {
+                height: 100%;
+                top: 0;
+            }
+
+            &.double_flat {
+                height: 200%;
+                top: -86%;
             }
         }
 
