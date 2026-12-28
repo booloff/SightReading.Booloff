@@ -48,7 +48,7 @@ export default class WholeNotes extends React.PureComponent {
     const props = this.props
     let key = props.keySignature
 
-    let noteName = key.enharmonic(note.note)
+    let noteName = props.spelled ? note.note : key.enharmonic(note.note)
 
     let pitch = parseNote(noteName)
     let row = noteStaffOffset(noteName)
@@ -66,15 +66,26 @@ export default class WholeNotes extends React.PureComponent {
 
     let outside = row > props.upperRow || row < props.lowerRow
     let accidentals = key.accidentalsForNote(noteName)
+    if (note.restore && accidentals === null) {
+      // sharps count up, flats count down, neither gives a natural
+      accidentals = noteName.split("#").length - noteName.split("b").length
+    }
 
     let noteClasses = null
     if (props.noteClasses) {
       noteClasses = props.noteClasses[note.id]
     }
 
+    //let classes = classNames(styles.note, styles.whole_note, {
+    //  [styles.is_flat]: accidentals == -1,
+    //  [styles.is_sharp]: accidentals == 1,
+    //  [styles.is_natural]: accidentals == 0,
+    //  [styles.outside]: outside,
+    //}, noteClasses, props.staticNoteClasses)
+
     let classes = classNames(styles.note, styles.whole_note, {
-      [styles.is_flat]: accidentals == -1,
-      [styles.is_sharp]: accidentals == 1,
+      [styles.is_flat]: accidentals < 0,
+      [styles.is_sharp]: accidentals > 0,
       [styles.is_natural]: accidentals == 0,
       [styles.outside]: outside,
     }, noteClasses, props.staticNoteClasses)
@@ -93,6 +104,14 @@ export default class WholeNotes extends React.PureComponent {
 
     if (accidentals == 1) {
       parts.push(<img key="sharp" className={classNames(styles.accidental, styles.sharp)} src="/static/svg/sharp.svg" />)
+    }
+
+    if (accidentals == 2) {
+      parts.push(<img key="double_sharp" className={classNames(styles.accidental, styles.double_sharp)} src="/static/svg/doublesharp.svg" />)
+    }
+
+    if (accidentals == -2) {
+      parts.push(<img key="double_flat" className={classNames(styles.accidental, styles.double_flat)} src="/static/svg/doubleflat.svg" />)
     }
 
     return <div
